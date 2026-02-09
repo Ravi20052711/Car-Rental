@@ -1,0 +1,45 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: carrental-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: carrental
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    # If you need host access for Workbench/DBeaver, uncomment:
+    # ports:
+    #   - "3307:3306"   # host:container
+
+  backend:
+
+    build: ./cicd-project-backend-main
+    container_name: Carrental-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SERVER_PORT: 8181
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/carrental?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+    ports:
+      - "8181:8181"
+    restart: unless-stopped
+
+  frontend:
+    build: ./cicd-project-frontend-main
+    container_name: Carrental-frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+    restart: unless-stopped
+
+volumes:
+  mysql_data: {}

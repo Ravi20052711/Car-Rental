@@ -1,0 +1,30 @@
+FROM node:18 AS build
+
+WORKDIR /app
+
+# Copy only package.json first
+COPY package.json ./
+
+# Create a fresh Linux-friendly lock file
+RUN npm install
+
+# Copy full project
+COPY . .
+
+# Reinstall again to ensure Linux-only packages
+RUN rm -rf node_modules package-lock.json
+RUN npm install
+
+# Build production
+RUN npm run build
+
+
+FROM nginx:alpine
+
+RUN rm -rf /usr/share/nginx/html/*
+
+COPY --from=build /app/dist /usr/share/nginx/html
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]
